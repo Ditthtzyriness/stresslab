@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a reproducible STRESSLAB defect
+title: 'fix: '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do **not** include real credentials, tokens, private target URLs, or production secrets in this issue.
+        Please only test targets you own or are authorized to test.
+  - type: input
+    id: version
+    attributes:
+      label: STRESSLAB version
+      placeholder: stresslab version
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Runtime environment
+      placeholder: e.g. Ubuntu 24.04 x86_64, Node v20.20.2 OR Termux 0.118.x Android 14 aarch64
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction (using a local fixture only)
+      description: Provide CLI flags or a sanitized YAML scenario. Never paste public third-party targets.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true

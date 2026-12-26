@@ -1,0 +1,24 @@
+name: Feature request
+description: Propose a feature that fits STRESSLAB's authorized-testing scope
+title: 'feat: '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior and CLI/schema impact
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety and security implications
+      description: Confirm the feature does not introduce stealth, IP/proxy rotation for evasion, CAPTCHA bypass, or unauthorized distributed attack functionality.
+    validations:
+      required: true
