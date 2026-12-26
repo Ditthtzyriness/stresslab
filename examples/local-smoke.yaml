@@ -1,0 +1,53 @@
+# Example STRESSLAB scenario against a local HTTP fixture you control.
+# Run with:
+#   stresslab run examples/local-smoke.yaml --allow-private --yes-authorized
+name: example-local-smoke
+target: http://127.0.0.1:8080
+mode: smoke
+
+scenario:
+  duration: 10s
+  users:
+    start: 1
+    target: 4
+    ramp_up: 3s
+    ramp_down: 1s
+  think_time: 50ms
+
+http:
+  timeout_ms: 5000
+  keep_alive: true
+  follow_redirects: true
+
+requests:
+  - name: health-check
+    method: GET
+    path: /health
+    assertions:
+      - type: status
+        expected: 200
+    extract:
+      - name: csrf_token
+        from: json
+        path: $.csrfToken
+        optional: true
+  - name: protected-profile
+    method: GET
+    path: /me
+    headers:
+      Authorization: Bearer {{csrf_token}}
+    assertions:
+      - type: responseTime
+        belowMs: 1500
+
+thresholds:
+  http_req_failed: '1%'
+  p95: 800ms
+
+retry:
+  count: 1
+  backoff_ms: 200
+  on: [timeout, connection]
+
+safety:
+  allow_private: false # Prefer CLI --allow-private for an explicit per-invocation opt-in.
