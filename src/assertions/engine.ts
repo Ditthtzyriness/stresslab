@@ -69,7 +69,7 @@ export function parseJsonPath(path: string): Array<string | number> {
   const normalized = trimmed.startsWith('$.') ? trimmed.slice(2) : trimmed === '$' ? '' : trimmed;
   if (!normalized) return [];
   const tokens: Array<string | number> = [];
-  const re = /([^.\[\]]+)|\[(\d+)\]|\["([^"]+)"\]/g;
+  const re = /([^.[\]]+)|\[(\d+)\]|\["([^"]+)"\]/g;
   let match: RegExpExecArray | null;
   let lastIndex = 0;
   while ((match = re.exec(normalized)) !== null) {
