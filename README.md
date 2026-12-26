@@ -339,7 +339,7 @@ Exit codes:
 | `4` | Emergency stop (sentinel file or generator memory limit) |
 | `130` | Interrupted by SIGINT (Ctrl+C) |
 
-Repository CI (`.github/workflows/ci.yml`) runs on Node 20 and 22 with `permissions: contents: read`, actions pinned to full immutable commit SHAs, Dependabot updates, `npm ci`, `npm audit --omit=dev --audit-level=high`, typecheck, ESLint type-checked rules, Prettier check, unit + integration tests, tsup production build, E2E CLI tests, and the pure-JS `npm run build:tsc` fallback smoke check.
+Repository CI (`.github/workflows/ci.yml`) runs on Node 20 and 22 with `permissions: contents: read`, actions pinned to full immutable commit SHAs, Dependabot version-update auto-PRs disabled by policy (`open-pull-requests-limit: 0` — manual dependency review), `npm ci`, `npm audit --omit=dev --audit-level=high`, typecheck, ESLint type-checked rules, Prettier check, unit + integration tests, tsup production build, E2E CLI tests, and the pure-JS `npm run build:tsc` fallback smoke check.
 
 > **Note on workflow file placement in the GitHub mirror:** Some GitHub OAuth tokens do not include the `workflow` scope required to write `.github/workflows/*` via API. This repository mirrors the identical CI file at `ci/github-actions.yml` so it is always reviewable on GitHub. If you clone the GitHub repo and `.github/workflows/ci.yml` is absent, restore it locally with `mkdir -p .github/workflows && cp ci/github-actions.yml .github/workflows/ci.yml` and commit/push it with a Git credential that has `workflow` scope. (The downloadable source archive and npm tarball include `.github/workflows/ci.yml` in place.)
 

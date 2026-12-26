@@ -1,12 +1,16 @@
+# Dependency review policy: Dependabot automatic version-update PRs are DISABLED
+# per repository owner policy (open-pull-requests-limit: 0) so the repository never
+# accumulates automated pull requests. Dependencies are reviewed and updated manually
+# with `npm outdated` and verified against the full test suite before merging.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
+      day: 1
       timezone: Asia/Jakarta
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     commit-message:
       prefix: chore(deps)
       prefix-development: chore(deps-dev)
@@ -14,8 +18,9 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
+      day: 1
       timezone: Asia/Jakarta
+    open-pull-requests-limit: 0
     commit-message:
       prefix: ci(deps)

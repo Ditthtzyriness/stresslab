@@ -32,7 +32,7 @@ The repository's own CI workflow:
   - `npm run build` (tsup)
   - `npm run test:e2e` (spawns `dist/cli.js` against local fixture child server)
   - `npm run build:tsc` fallback build smoke test (`node dist/cli.js version` and `doctor`)
-- Dependabot (`.github/dependabot.yml`) opens weekly grouped-by-ecosystem npm and GitHub Actions update PRs using Conventional Commit prefixes (`chore(deps)` / `ci(deps)`).
+- Dependabot config (`.github/dependabot.yml`) is present with `open-pull-requests-limit: 0` — **automatic version-update pull requests are disabled** by repository policy. Dependency updates are done manually (`npm outdated` / `npm audit`) and verified against the full test suite.
 
 ## Consumer Performance-Gate Workflow
 
