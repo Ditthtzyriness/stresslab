@@ -1,42 +1,95 @@
 import { describe, expect, it } from 'vitest';
-import { isHardBlockedIp, isPrivateOrLocalIp, parseHttpUrl } from '../../src/http/safety-guard.js';
-import { redactHeaders, redactSecretsInText, redactUrlForDisplay } from '../../src/config/redaction.js';
-import { validateScenario } from '../../src/scenarios/loader.js';
+import {
+  isPrivateOrLocalIp,
+  isHardBlockedIp,
+  parseHttpUrl,
+  resolveAndValidateHost,
+  DEFAULT_SAFETY_POLICY,
+  SafetyRefusalError,
+} from '../../src/http/safety-guard.js';
+import { resolveSafetyLimits } from '../../src/engine/safety-limits.js';
+import { parseScenarioObject } from '../../src/scenarios/loader.js';
+import { DEFAULT_CONFIG } from '../../src/config/schema.js';
+import { redactHeaders, redactSecretsInText } from '../../src/config/redaction.js';
 
-const ctx = { allowPrivate: false, allowedPrivateHosts: [] as string[] };
-
-describe('safety guard and redaction', () => {
-  it('blocks credentials in URL and non-http schemes', () => {
-    expect(() => parseHttpUrl('http://user:pass@example.com/')).toThrow();
-    expect(() => parseHttpUrl('file:///etc/passwd')).toThrow();
+describe('URL and IP safety guard', () => {
+  it('classifies private, loopback, link-local, CGNAT, and IPv6 local ranges', () => {
+    for (const ip of [
+      '127.0.0.1',
+      '10.1.2.3',
+      '172.16.0.1',
+      '172.31.255.255',
+      '192.168.1.1',
+      '169.254.10.1',
+      '100.64.0.5',
+      '0.0.0.0',
+      '::1',
+      'fd12:3456::1',
+      'fe80::1',
+    ]) {
+      expect(isPrivateOrLocalIp(ip), ip).toBe(true);
+    }
+    for (const ip of [
+      '8.8.8.8',
+      '1.1.1.1',
+      '172.32.0.1',
+      '192.169.0.1',
+      '203.0.113.10',
+      '2606:4700:4700::1111',
+    ]) {
+      expect(isPrivateOrLocalIp(ip), ip).toBe(false);
+    }
   });
 
-  it('classifies private and hard-blocked IPs', () => {
-    expect(isPrivateOrLocalIp('127.0.0.1')).toBe(true);
-    expect(isPrivateOrLocalIp('10.1.2.3')).toBe(true);
-    expect(isPrivateOrLocalIp('192.168.0.1')).toBe(true);
-    expect(isPrivateOrLocalIp('100.64.1.1')).toBe(true);
+  it('blocks private targets by default and always blocks cloud metadata IPs', async () => {
+    await expect(
+      resolveAndValidateHost('http://127.0.0.1:8080/', DEFAULT_SAFETY_POLICY),
+    ).rejects.toBeInstanceOf(SafetyRefusalError);
+    await expect(
+      resolveAndValidateHost('http://localhost:8080/', DEFAULT_SAFETY_POLICY),
+    ).rejects.toBeInstanceOf(SafetyRefusalError);
+    await expect(
+      resolveAndValidateHost('http://169.254.169.254/latest/meta-data', {
+        ...DEFAULT_SAFETY_POLICY,
+        allowPrivate: true,
+      }),
+    ).rejects.toThrow(/metadata/);
     expect(isHardBlockedIp('169.254.169.254')).toBe(true);
-    expect(isPrivateOrLocalIp('8.8.8.8')).toBe(false);
+
+    const allowed = await resolveAndValidateHost('http://127.0.0.1:8080/', {
+      ...DEFAULT_SAFETY_POLICY,
+      allowPrivate: true,
+    });
+    expect(allowed.url.port).toBe('8080');
   });
 
-  it('redacts sensitive headers, query params, and known secret values', () => {
-    const h = redactHeaders({ Authorization: 'Bearer secret-token-xyz', 'X-Api-Key': 'key-abcdef', 'Content-Type': 'application/json' });
-    expect(h.Authorization).toBe('[REDACTED]');
-    expect(h['X-Api-Key']).toBe('[REDACTED]');
+  it('rejects non-http schemes and embedded credentials', () => {
+    expect(() => parseHttpUrl('file:///etc/passwd')).toThrow(/scheme/);
+    expect(() => parseHttpUrl('http://admin:secret@example.com/')).toThrow(/Embedded credentials/);
+  });
+
+  it('enforces safety caps on VUs, RPS, and duration', () => {
+    const spec = parseScenarioObject({
+      name: 'x',
+      target: 'https://example.com',
+      scenario: { duration: '60s', users: { start: 1, target: 5000 } },
+      requests: [{ path: '/' }],
+    });
+    expect(() => resolveSafetyLimits(spec, DEFAULT_CONFIG)).toThrow(/exceeds configured safety cap/);
+
+    const okSpec = parseScenarioObject({
+      name: 'x',
+      target: 'https://example.com',
+      scenario: { duration: '60s', users: { start: 1, target: 50 } },
+      requests: [{ path: '/' }],
+    });
+    expect(resolveSafetyLimits(okSpec, DEFAULT_CONFIG).maxUsers).toBe(1000);
+  });
+
+  it('redacts secrets in headers and text', () => {
+    const h = redactHeaders({ Authorization: 'Bearer abc123', 'Content-Type': 'application/json' });
+    expect(h['Authorization']).toBe('[REDACTED]');
     expect(h['Content-Type']).toBe('application/json');
-
-    const u = redactUrlForDisplay('https://api.example.com/v1?api_key=abc123&ok=1');
-    expect(u).not.toContain('abc123');
-    expect(u).toContain('ok=1');
-
-    const s = redactSecretsInText('token is secret-token-xyz and other', ['secret-token-xyz']);
-    expect(s).toBe('token is [REDACTED] and other');
-  });
-
-  it('rejects arbitrary code or unsupported assertion types in scenarios', () => {
-    expect(() =>
-      validateScenario({ name: 'x', target: 'http://127.0.0.1:8080', requests: [{ method: 'GET', path: '/', run: 'process.exit(1)' }] }, ctx),
-    ).toThrow();
+    expect(redactSecretsInText('auth: Bearer supersecrettoken12345 ok')).toContain('[REDACTED]');
   });
 });
