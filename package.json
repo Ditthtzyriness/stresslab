@@ -41,7 +41,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^20.17.50",
+    "@types/node": "^26.6.12",
     "@types/sql.js": "^1.4.9",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
